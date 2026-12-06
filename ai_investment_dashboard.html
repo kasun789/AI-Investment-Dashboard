@@ -214,6 +214,10 @@
                         <i class="fas fa-calendar-check text-indigo-400"></i>
                         <span>Dividend Tracker</span>
                     </button>
+                    <button onclick="switchView('loan-management')" id="nav-tab-loan-management" class="px-4 py-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center space-x-2 whitespace-nowrap transition-colors">
+                        <i class="fas fa-landmark text-indigo-400"></i>
+                        <span>Loan Management</span>
+                    </button>
                     <button onclick="switchView('ai-insights')" id="nav-tab-ai-insights" class="px-4 py-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center space-x-2 whitespace-nowrap transition-colors">
                         <i class="fas fa-brain text-amber-400"></i>
                         <span>AI Insights</span>
@@ -260,6 +264,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="income-kpi-grid">
                         <!-- Populated by JavaScript -->
                     </div>
+                </div>
+
+                <!-- Loan Summary (shown only when loan data exists) -->
+                <div id="loan-summary-section" class="pt-2 hidden">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center justify-between">
+                        <span><i class="fas fa-landmark text-amber-600 mr-2"></i> Loan Summary</span>
+                        <button onclick="switchView('loan-management')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 normal-case tracking-normal">View Loan Management <i class="fas fa-arrow-right ml-1"></i></button>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="loan-kpi-grid"></div>
                 </div>
 
                 <!-- Quick Summary Charts Section -->
@@ -560,6 +573,91 @@
                 </div>
             </div>
 
+            <!-- 8. LOAN MANAGEMENT VIEW -->
+            <div id="view-loan-management" class="dashboard-view space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Loan Management</h2>
+                        <p class="text-sm text-slate-500">Loan details, repayment progress and payment tracking</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="loan-search" placeholder="Search loans..." oninput="renderLoanManagement()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="loan-status-filter" onchange="renderLoanManagement()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">All Loans</option>
+                            <option value="Active">Active Loans</option>
+                            <option value="Completed">Completed Loans</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="loan-notices"></div>
+
+                <!-- A. Loan Overview -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4" id="loan-overview-grid"></div>
+
+                <!-- B. Loan Details -->
+                <div class="neumorphism-card overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 text-sm">Loan Details</h3>
+                        <span id="loan-record-count" class="text-xs text-slate-500">0 loans</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead id="loan-details-head" class="bg-slate-100 text-slate-600 uppercase font-semibold border-b border-slate-200"></thead>
+                            <tbody id="loan-details-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                    <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[9px] uppercase">Excel</span> read directly from your workbook &nbsp;
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 font-semibold text-[9px] uppercase">Calc</span> calculated by the dashboard
+                    </div>
+                </div>
+
+                <!-- C. Loan Progress -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center">
+                        <i class="fas fa-tasks text-indigo-600 mr-2"></i> Loan Progress Tracking
+                    </h3>
+                    <div id="loan-progress-list" class="space-y-4"></div>
+                </div>
+
+                <!-- D. Repayment Updates & History -->
+                <div class="neumorphism-card overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-slate-800 text-sm">Record Repayment & History</h3>
+                        <button onclick="lmExport()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow transition-all"><i class="fas fa-file-export mr-1"></i>Export Repayments (.xlsx)</button>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-end text-xs">
+                            <label class="md:col-span-2">Loan<select id="lm-loan" onchange="lmFillInstallments()" class="mt-1 w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5"></select></label>
+                            <label>Installment<select id="lm-inst" onchange="lmFillAmount()" class="mt-1 w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5"></select></label>
+                            <label>Payment Date<input type="date" id="lm-date" class="mt-1 w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5"></label>
+                            <label>Amount (LKR)<input type="number" id="lm-amount" step="0.01" min="0" class="mt-1 w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5"></label>
+                            <button onclick="lmRecordPayment()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg shadow transition-all">Record Payment</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <input type="text" id="lm-note" placeholder="Note (optional)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 w-56">
+                            <span class="text-slate-400">|</span>
+                            <span class="text-slate-500">Already paid before tracking? Mark installments 1 to</span>
+                            <input type="number" id="lm-catchup" min="1" step="1" class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1.5">
+                            <button onclick="lmCatchUp()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors">Mark as paid</button>
+                        </div>
+                        <div id="lm-msg" class="text-xs"></div>
+                    </div>
+                    <div class="overflow-x-auto border-t border-slate-200">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-slate-100 text-slate-600 uppercase font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-4">Date</th><th class="py-3 px-4">Loan</th><th class="py-3 px-4">Installment</th>
+                                    <th class="py-3 px-4 text-right">Amount (LKR)</th><th class="py-3 px-4">Source</th><th class="py-3 px-4">Note</th><th class="py-3 px-4"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="lm-history-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -582,6 +680,10 @@
             dividendCleaned: [],
             dividendSortColumn: 'expectedDate',
             dividendSortAsc: true,
+            loans: [],
+            loanWbRepayments: [],
+            loanRepayments: [],
+            loanNotices: [],
             charts: {}
         };
 
@@ -700,6 +802,9 @@
                     appState.dividendCleaned = parseDividendSheet(workbook);
                     resetDividendFilters();
 
+                    // Optional: Loan Process / Loan Details / Loan Repayments worksheets
+                    lmLoadFromWorkbook(workbook);
+
                     // Switch UI from empty state to main dashboard
                     document.getElementById('empty-state-container').classList.add('hidden');
                     document.getElementById('main-dashboard-container').classList.remove('hidden');
@@ -708,6 +813,7 @@
 
                     // Initialize dashboard views
                     refreshDashboard();
+                    lmRenderAll();
                     showModal("Upload Successful", `Successfully parsed '${appState.filename}' with ${appState.portfolioCleaned.length} portfolio items and ${appState.incomeCleaned.length} income records.`, "success");
 
                 } catch (err) {
@@ -823,6 +929,7 @@
             if (viewId === 'income') renderIncomeTable();
             if (viewId === 'investment-detail') populateInvestmentSelector();
             if (viewId === 'dividend-tracker') renderDividendTracker();
+            if (viewId === 'loan-management') renderLoanManagement();
             if (viewId === 'ai-insights') generateAIInsights();
             if (viewId === 'data-quality') renderDataQualityView();
         }
@@ -1861,6 +1968,389 @@
             `).join('');
         }
 
+        // ===== Loan Management =====
+        // Layout: helpers -> parsing (Excel) -> calculations (pure) -> repayment storage/logic -> rendering -> export.
+        const LM_KEY = 'aid.loanRepayments.v1';
+        const lmEsc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const lmStr = v => (v === null || v === undefined) ? '' : String(v).trim();
+        const lmCents = n => Math.round((Number(n) || 0) * 100);
+        const lmToday = () => lmDate(new Date());
+        const lmISO = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+
+        // Date | Excel serial | text  ->  local Date at noon (immune to timezone/rounding drift), or null
+        function lmDate(v) {
+            if (v === null || v === undefined || v === '') return null;
+            const d = v instanceof Date ? v : (typeof v === 'number' ? new Date(Math.round((v - 25569) * 864e5)) : new Date(v));
+            if (isNaN(d.getTime())) return null;
+            const t = new Date(d.getTime() + 432e5);
+            const out = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 12);
+            return (out.getFullYear() < 2000 || out.getFullYear() > 2100) ? null : out;
+        }
+
+        // ---- Parsing ----
+        function lmMap(headerRow, spec) {
+            const h = headerRow.map(x => lmStr(x).toLowerCase()), out = {};
+            Object.keys(spec).forEach(k => { const i = h.findIndex(x => spec[k][0].test(x)); out[k] = i >= 0 ? i : spec[k][1]; });
+            return out;
+        }
+
+        function lmParseSchedule(rows) {
+            const warnings = [];
+            const hi = rows.findIndex(r => r && r.some(c => /^(months?|installment no\.?)$/i.test(lmStr(c))));
+            if (hi < 0) return { installments: [], warnings: ['No header row with a "Months" column was found.'] };
+            const c = lmMap(rows[hi], {
+                no: [/^(months?|installment no\.?)$/, 0], prin: [/reduction|principal (paid|repaid)/, 1], int: [/interest/, 2],
+                inst: [/monthly installment|^installment( amount)?$/, 3], bal: [/principal amount|balance|outstanding/, 4], due: [/due|date|^column 1$/, -1]
+            });
+            const body = rows.slice(hi + 1);
+            if (c.due < 0) c.due = (rows[hi].map((_, i) => i).find(i => i > 4 && body.some(r => r && r[i] instanceof Date))) ?? -1;
+            const seen = new Set(), out = []; let skipped = 0, badSum = 0, badChain = 0;
+            body.forEach(r => {
+                if (!r || lmStr(r[c.no]) === '') return;
+                const no = Number(r[c.no]), inst = lmCents(r[c.inst]);
+                if (!Number.isInteger(no) || no < 1 || !(inst > 0) || seen.has(no)) { skipped++; return; }
+                seen.add(no);
+                out.push({ no, principal: lmCents(r[c.prin]), interest: lmCents(r[c.int]), installment: inst, balance: lmCents(r[c.bal]), due: c.due >= 0 ? lmDate(r[c.due]) : null });
+            });
+            out.sort((a, b) => a.no - b.no);
+            out.forEach((x, i) => {
+                if (Math.abs(x.principal + x.interest - x.installment) > 5) badSum++;
+                if (i > 0 && Math.abs(out[i - 1].balance - x.principal - x.balance) > 5) badChain++;
+            });
+            if (skipped) warnings.push(`${skipped} row(s) skipped (invalid, duplicate or zero installment).`);
+            if (badSum) warnings.push(`${badSum} row(s) where principal + interest does not equal the installment.`);
+            if (badChain) warnings.push(`${badChain} row(s) where the balance does not follow from the previous balance.`);
+            return { installments: out, warnings };
+        }
+
+        function lmParseDetails(rows) {
+            const hi = rows.findIndex(r => r && r.some(c => /loan (sheet|name)/i.test(lmStr(c))));
+            if (hi < 0) return [];
+            const c = lmMap(rows[hi], { sheet: [/loan sheet|^sheet/, -1], name: [/loan name|^name/, -1], type: [/loan type|^type/, -1], inst: [/institution|lender|bank/, -1], ref: [/reference|account/, -1] });
+            const g = (r, i) => i >= 0 ? lmStr(r[i]) : '';
+            return rows.slice(hi + 1).filter(r => r && (g(r, c.sheet) || g(r, c.name))).map(r => ({ sheet: g(r, c.sheet), name: g(r, c.name), type: g(r, c.type), institution: g(r, c.inst), reference: g(r, c.ref) }));
+        }
+
+        function lmBuildLoan(sheet, installments, d) {
+            const first = installments[0];
+            const original = first.balance + first.principal;
+            const monthly = installments.map((x, i) => x.interest / (i ? installments[i - 1].balance : original) * 1200);
+            const consistent = monthly.every(x => isFinite(x)) && (Math.max(...monthly) - Math.min(...monthly)) < 0.1;
+            return {
+                id: sheet, sheet, name: d.name || sheet.trim(), type: d.type || '', institution: d.institution || '', reference: d.ref || d.reference || '',
+                installments, originalCents: original,
+                ratePct: consistent ? monthly.reduce((a, b) => a + b, 0) / monthly.length : null,
+                totalRepaymentCents: installments.reduce((a, x) => a + x.installment, 0),
+                totalInterestCents: installments.reduce((a, x) => a + x.interest, 0)
+            };
+        }
+
+        function lmParseRepayments(rows, loans) {
+            const records = [], notices = [];
+            const hi = rows.findIndex(r => r && r.some(c => /amount/i.test(lmStr(c))));
+            if (hi < 0) return { records, notices: ['Loan Repayments: no header row with an "Amount" column was found.'] };
+            const c = lmMap(rows[hi], { loan: [/loan/, -1], no: [/install|month|^no/, -1], date: [/date/, -1], amount: [/amount|paid/, -1], note: [/note|remark|comment/, -1] });
+            rows.slice(hi + 1).forEach((r, i) => {
+                if (!r || r.every(x => lmStr(x) === '')) return;
+                const rowNo = hi + i + 2, key = c.loan >= 0 ? lmStr(r[c.loan]).toLowerCase() : '';
+                const loan = loans.find(l => l.name.toLowerCase() === key || l.sheet.trim().toLowerCase() === key) || (!key && loans.length === 1 ? loans[0] : null);
+                const cents = lmCents(r[c.amount]), no = c.no >= 0 && lmStr(r[c.no]) !== '' ? Number(r[c.no]) : null;
+                const dateRaw = c.date >= 0 ? r[c.date] : null, date = lmDate(dateRaw);
+                if (!loan) return notices.push(`Loan Repayments row ${rowNo}: loan "${lmStr(r[c.loan])}" not found.`);
+                if (!(cents > 0)) return notices.push(`Loan Repayments row ${rowNo}: amount must be greater than zero.`);
+                if (no !== null && !(Number.isInteger(no) && loan.installments.some(x => x.no === no))) return notices.push(`Loan Repayments row ${rowNo}: installment ${lmStr(r[c.no])} does not exist.`);
+                if (lmStr(dateRaw) !== '' && !date) return notices.push(`Loan Repayments row ${rowNo}: invalid payment date.`);
+                records.push({ id: 'w' + rowNo, loanId: loan.id, installmentNo: no, date, cents, note: c.note >= 0 ? lmStr(r[c.note]) : '', source: 'Workbook' });
+            });
+            return { records, notices };
+        }
+
+        function lmLoadFromWorkbook(wb) {
+            appState.loans = []; appState.loanWbRepayments = []; appState.loanNotices = [];
+            try {
+                const read = n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: null, raw: true });
+                const names = wb.SheetNames;
+                const details = names.filter(n => /^loan details$/i.test(n.trim())).flatMap(n => lmParseDetails(read(n)));
+                names.filter(n => /^loan process/i.test(n.trim())).forEach(n => {
+                    const res = lmParseSchedule(read(n));
+                    if (!res.installments.length) return appState.loanNotices.push(`${n.trim()}: ${res.warnings[0] || 'No valid installment rows were found.'} This worksheet was skipped.`);
+                    res.warnings.forEach(w => appState.loanNotices.push(`${n.trim()}: ${w}`));
+                    const key = n.trim().toLowerCase();
+                    appState.loans.push(lmBuildLoan(n, res.installments, details.find(d => d.sheet.toLowerCase() === key || (d.name && d.name.toLowerCase() === key)) || {}));
+                });
+                const rn = names.find(n => /^loan repayments$/i.test(n.trim()));
+                if (rn && appState.loans.length) {
+                    const res = lmParseRepayments(read(rn), appState.loans);
+                    appState.loanWbRepayments = res.records;
+                    appState.loanNotices.push(...res.notices);
+                }
+            } catch (err) {
+                console.error(err);
+                appState.loans = []; appState.loanNotices = ['The loan worksheets could not be read. The rest of the dashboard is unaffected.'];
+            }
+            ['loan-search', 'loan-status-filter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            lmRebuildRepayments();
+        }
+
+        // ---- Calculations (pure: no DOM access) ----
+        function lmComputeLoan(loan, records, today) {
+            const ins = loan.installments, n = ins.length;
+            const idxOf = no => ins.findIndex(x => x.no === no);
+            const bucket = Array(n).fill(0); let pool = 0;
+            records.forEach(r => { const i = r.installmentNo === null ? -2 : idxOf(r.installmentNo); if (i === -2) pool += r.cents; else if (i >= 0) bucket[i] += r.cents; });
+            for (let i = 0; i < n && pool > 0; i++) { const take = Math.min(pool, Math.max(0, ins[i].installment - bucket[i])); bucket[i] += take; pool -= take; }
+            let excess = pool;
+            const per = ins.map((x, i) => { const paid = Math.min(bucket[i], x.installment); excess += bucket[i] - paid; return { no: x.no, due: x.due, scheduled: x.installment, paid, full: x.installment - paid <= 1 }; });
+            const paidCents = per.reduce((a, p) => a + p.paid, 0);
+            const fullIdx = per.map((p, i) => p.full ? i : -1).filter(i => i >= 0);
+            const completed = n > 0 && fullIdx.length === n;
+            // A completed loan has repaid the full principal (schedules can differ from the original by a few cents of rounding)
+            const principalRepaid = completed ? loan.originalCents : fullIdx.reduce((a, i) => a + ins[i].principal, 0);
+            const nextI = per.findIndex(p => !p.full);
+            const next = nextI >= 0 ? { no: per[nextI].no, due: per[nextI].due, scheduled: per[nextI].scheduled, remaining: per[nextI].scheduled - per[nextI].paid } : null;
+            const lastDue = [...ins].reverse().map(x => x.due).find(Boolean) || null;
+            return {
+                per, paidCents, principalRepaid, excessCents: excess,
+                interestPaid: fullIdx.reduce((a, i) => a + ins[i].interest, 0),
+                partialCents: per.filter(p => !p.full).reduce((a, p) => a + p.paid, 0),
+                outstandingCents: Math.max(0, loan.totalRepaymentCents - paidCents),
+                outstandingPrincipal: completed ? 0 : Math.max(0, loan.originalCents - principalRepaid),
+                progressPct: loan.totalRepaymentCents > 0 ? Math.min(100, paidCents / loan.totalRepaymentCents * 100) : 0,
+                principalPct: loan.originalCents > 0 ? Math.min(100, principalRepaid / loan.originalCents * 100) : 0,
+                paidCount: fullIdx.length, remainingCount: n - fullIdx.length, completed,
+                status: completed ? 'Completed' : 'Active', next, finalDue: lastDue,
+                overdueCount: today ? per.filter(p => !p.full && p.due && p.due < today).length : 0
+            };
+        }
+
+        function lmOverview(items) { // items: [{loan, m}]
+            const sum = f => items.reduce((a, x) => a + f(x), 0);
+            const active = items.filter(x => !x.m.completed);
+            const total = sum(x => x.loan.totalRepaymentCents), paid = sum(x => x.m.paidCents);
+            const dated = active.filter(x => x.m.next && x.m.next.due).sort((a, b) => a.m.next.due - b.m.next.due)[0] || null;
+            return {
+                originalCents: sum(x => x.loan.originalCents), totalRepaymentCents: total, paidCents: paid,
+                outstandingCents: sum(x => x.m.outstandingCents), progressPct: total > 0 ? paid / total * 100 : 0,
+                activeCount: active.length, monthlyCents: active.reduce((a, x) => a + (x.m.next ? x.m.next.scheduled : 0), 0),
+                upcoming: dated ? { loan: dated.loan, next: dated.m.next } : (active[0] && active[0].m.next ? { loan: active[0].loan, next: active[0].m.next } : null)
+            };
+        }
+
+        // ---- Repayment storage (workbook records + records saved in this browser) ----
+        const lmFp = loan => `${loan.id}|${loan.originalCents}|${loan.installments.length}`;
+        const lmKey = r => [r.loanId, r.installmentNo, lmISO(r.date), r.cents].join('|');
+        function lmLoadLocal() { try { const a = JSON.parse(localStorage.getItem(LM_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function lmSaveLocal(a) { try { localStorage.setItem(LM_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+
+        function lmRebuildRepayments() {
+            const seen = new Set(), out = [];
+            const add = r => { const k = lmKey(r); if (!seen.has(k)) { seen.add(k); out.push(r); } };
+            appState.loanWbRepayments.forEach(add);
+            lmLoadLocal().forEach(l => {
+                const loan = appState.loans.find(x => lmFp(x) === l.fp);
+                if (loan) add({ id: l.id, loanId: loan.id, installmentNo: l.installmentNo, date: lmDate(l.date), cents: l.cents, note: l.note || '', source: 'This browser' });
+            });
+            appState.loanRepayments = out;
+        }
+
+        const lmRecordsOf = loan => appState.loanRepayments.filter(r => r.loanId === loan.id);
+        const lmItems = () => appState.loans.map(loan => ({ loan, m: lmComputeLoan(loan, lmRecordsOf(loan), lmToday()) }));
+
+        // Returns an error message, or '' when the payment is acceptable
+        function lmValidate(loan, p, allowNoDate) {
+            const inst = loan.installments.find(x => x.no === p.installmentNo);
+            if (!inst) return 'Select a valid installment.';
+            if (!(p.cents > 0)) return 'Amount must be greater than zero.';
+            if (!p.date && !allowNoDate) return 'Enter a valid payment date.';
+            if (p.date && p.date > lmToday()) return 'Payment date cannot be in the future.';
+            const per = lmComputeLoan(loan, lmRecordsOf(loan), null).per.find(x => x.no === p.installmentNo);
+            if (per.full) return `Installment ${p.installmentNo} is already fully paid.`;
+            if (p.cents > per.scheduled - per.paid + 1) return `Amount exceeds the ${formatLKR((per.scheduled - per.paid) / 100)} still due on installment ${p.installmentNo}.`;
+            if (appState.loanRepayments.some(r => lmKey(r) === lmKey({ loanId: loan.id, ...p }))) return 'A payment with the same installment, date and amount is already recorded.';
+            return '';
+        }
+
+        function lmCommit(loan, list) {
+            const local = lmLoadLocal();
+            list.forEach(p => local.push({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fp: lmFp(loan), loanId: loan.id, installmentNo: p.installmentNo, date: lmISO(p.date), cents: p.cents, note: p.note || '' }));
+            if (!lmSaveLocal(local)) return false;
+            lmRebuildRepayments(); lmRenderAll();
+            return true;
+        }
+
+        const lmMsg = (t, ok) => { document.getElementById('lm-msg').innerHTML = t ? `<span class="${ok ? 'text-emerald-600' : 'text-rose-600'} font-medium">${lmEsc(t)}</span>` : ''; };
+        const lmSelectedLoan = () => appState.loans[Number(document.getElementById('lm-loan').value)];
+
+        function lmRecordPayment() {
+            const loan = lmSelectedLoan();
+            if (!loan) return lmMsg('No loan selected.', false);
+            const p = { installmentNo: Number(document.getElementById('lm-inst').value), date: lmDate(document.getElementById('lm-date').value), cents: lmCents(document.getElementById('lm-amount').value), note: lmStr(document.getElementById('lm-note').value) };
+            const err = lmValidate(loan, p, false);
+            if (err) return lmMsg(err, false);
+            const ok = lmCommit(loan, [p]);
+            lmMsg(ok ? `Payment recorded for installment ${p.installmentNo}. Export your repayments to keep them in your workbook.` : 'Could not save in this browser (storage unavailable).', ok);
+        }
+
+        function lmCatchUp() {
+            const loan = lmSelectedLoan(), upTo = Number(document.getElementById('lm-catchup').value);
+            if (!loan) return lmMsg('No loan selected.', false);
+            if (!Number.isInteger(upTo) || !loan.installments.some(x => x.no === upTo)) return lmMsg('Enter a valid installment number.', false);
+            const per = lmComputeLoan(loan, lmRecordsOf(loan), null).per, today = lmToday();
+            const list = per.filter(p => p.no <= upTo && !p.full).map(p => ({ installmentNo: p.no, date: p.due && p.due <= today ? p.due : null, cents: p.scheduled - p.paid, note: 'Catch-up: scheduled installment' }));
+            if (!list.length) return lmMsg(`Installments up to ${upTo} are already fully paid.`, false);
+            showModal('Mark installments as paid', `This records ${list.length} installment(s) up to #${upTo} of "${loan.name}" as paid at the scheduled amounts (${formatLKR(list.reduce((a, p) => a + p.cents, 0) / 100)}). Continue?`, 'info', ok => {
+                if (!ok) return;
+                const saved = lmCommit(loan, list);
+                lmMsg(saved ? `${list.length} installment(s) marked as paid.` : 'Could not save in this browser (storage unavailable).', saved);
+            });
+        }
+
+        function lmDeleteRecord(id) {
+            lmSaveLocal(lmLoadLocal().filter(r => r.id !== id));
+            lmRebuildRepayments(); lmRenderAll();
+        }
+
+        function lmExport() {
+            const nameOf = id => (appState.loans.find(l => l.id === id) || {}).name || id;
+            if (!appState.loanRepayments.length) return lmMsg('There are no repayments to export yet.', false);
+            const rows = [['Loan', 'Installment No', 'Payment Date', 'Amount', 'Notes']].concat(appState.loanRepayments.map(r => [nameOf(r.loanId), r.installmentNo, r.date, r.cents / 100, r.note]));
+            const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true });
+            ws['!cols'] = [{ wch: 30 }, { wch: 15 }, { wch: 14 }, { wch: 14 }, { wch: 36 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Loan Repayments');
+            XLSX.writeFile(wb, 'Loan_Repayments.xlsx', { cellDates: true });
+            lmMsg('Exported. Copy the "Loan Repayments" sheet into your main workbook (Excel: right-click the sheet tab > Move or Copy).', true);
+        }
+
+        // ---- Rendering ----
+        const lmTag = t => t === 'Excel'
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[9px] uppercase align-middle">Excel</span>'
+            : '<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 font-semibold text-[9px] uppercase align-middle">Calc</span>';
+        const lmMoneyFmt = c => formatLKR(c / 100);
+        const lmDash = '<span class="text-slate-300">-</span>';
+        const lmStatusBadge = s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${s === 'Completed' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-blue-100 text-blue-800 border-blue-200'}">${lmEsc(s)}</span>`;
+        const lmKpi = (label, icon, tone, value, sub) => `
+            <div class="neumorphism-card p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase">${label}</span>
+                    <div class="w-8 h-8 rounded-lg bg-${tone}-50 text-${tone}-600 flex items-center justify-center"><i class="fas ${icon}"></i></div>
+                </div>
+                <div class="text-lg font-bold text-slate-900">${value}</div>
+                <div class="text-[11px] text-slate-400 mt-1">${sub}</div>
+            </div>`;
+
+        function lmRenderAll() { renderLoanDashboardSummary(); renderLoanManagement(); }
+
+        function renderLoanDashboardSummary() {
+            const sec = document.getElementById('loan-summary-section');
+            if (!sec) return;
+            const items = lmItems();
+            sec.classList.toggle('hidden', items.length === 0);
+            if (!items.length) return;
+            const o = lmOverview(items), up = o.upcoming;
+            document.getElementById('loan-kpi-grid').innerHTML =
+                lmKpi('Outstanding Loan Balance', 'fa-landmark', 'rose', lmMoneyFmt(o.outstandingCents), `Remaining total repayment, ${o.activeCount} active loan(s)`) +
+                lmKpi('Monthly Repayment Commitment', 'fa-calendar-alt', 'amber', lmMoneyFmt(o.monthlyCents), 'Next scheduled installment of active loans') +
+                lmKpi('Repayment Progress', 'fa-tasks', 'emerald', o.progressPct.toFixed(1) + '%', `${lmMoneyFmt(o.paidCents)} of ${lmMoneyFmt(o.totalRepaymentCents)} repaid`) +
+                lmKpi('Upcoming Installment', 'fa-bell', 'indigo', up ? lmMoneyFmt(up.next.remaining) : 'None due', up ? `${up.next.due ? formatDate(up.next.due) : 'Due date not in workbook'} (#${up.next.no}, ${lmEsc(up.loan.name)})` : 'All loans completed');
+        }
+
+        function lmVisible(items) {
+            const q = lmStr(document.getElementById('loan-search').value).toLowerCase(), st = document.getElementById('loan-status-filter').value;
+            return items.filter(({ loan, m }) => (!st || m.status === st) && [loan.name, loan.type, loan.institution, loan.reference].join(' ').toLowerCase().includes(q));
+        }
+
+        function renderLoanManagement() {
+            const items = lmItems(), shown = lmVisible(items);
+            const notices = appState.loanNotices;
+            document.getElementById('loan-notices').innerHTML = notices.length ? `<div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg p-3 space-y-1"><div class="font-bold"><i class="fas fa-exclamation-triangle mr-1"></i>Data notices</div>${notices.map(n => `<div>${lmEsc(n)}</div>`).join('')}</div>` : '';
+
+            // A. Overview (all loans, not affected by filters)
+            const o = lmOverview(items);
+            document.getElementById('loan-overview-grid').innerHTML = items.length ?
+                lmKpi('Total Loan Amount', 'fa-money-bill-wave', 'indigo', lmMoneyFmt(o.originalCents), 'Original principal (calculated from the schedule)') +
+                lmKpi('Total Amount Paid', 'fa-check-circle', 'emerald', lmMoneyFmt(o.paidCents), 'From recorded repayments') +
+                lmKpi('Outstanding Balance', 'fa-hourglass-half', 'rose', lmMoneyFmt(o.outstandingCents), 'Total repayment minus amount paid') +
+                lmKpi('Repayment Progress', 'fa-percentage', 'amber', o.progressPct.toFixed(1) + '%', `Of ${lmMoneyFmt(o.totalRepaymentCents)} total repayment`) +
+                lmKpi('Active Loans', 'fa-landmark', 'indigo', o.activeCount, `${items.length - o.activeCount} completed`) : '';
+
+            // B. Details
+            const has = f => items.some(x => x.loan[f]);
+            const cols = [['Loan', 'Excel'], has('type') && ['Type', 'Excel'], has('institution') && ['Institution', 'Excel'], has('reference') && ['Reference', 'Excel'], ['Original Amount', 'Calc'], ['Interest Rate', 'Calc'], ['Term', 'Calc'], ['Monthly Installment', 'Excel'], ['Total Repayment', 'Calc'], ['Paid', 'Calc'], ['Outstanding', 'Calc'], ['Final Due Date', 'Excel'], ['Status', 'Calc']].filter(Boolean);
+            document.getElementById('loan-details-head').innerHTML = `<tr>${cols.map(c => `<th class="py-3 px-4 whitespace-nowrap">${c[0]}${lmTag(c[1])}</th>`).join('')}</tr>`;
+            document.getElementById('loan-record-count').textContent = `${shown.length} of ${items.length} loans`;
+            document.getElementById('loan-details-body').innerHTML = !items.length
+                ? `<tr><td colspan="${cols.length}" class="py-8 px-4 text-center text-slate-400">No loan data found. Add a "Loan Process" worksheet to your workbook and upload again.</td></tr>`
+                : !shown.length ? `<tr><td colspan="${cols.length}" class="py-8 px-4 text-center text-slate-400">No loans match the current filter.</td></tr>`
+                : shown.map(({ loan, m }) => `<tr class="hover:bg-slate-50 transition-colors border-b border-slate-100">
+                    <td class="py-3 px-4 font-bold text-indigo-600">${lmEsc(loan.name)}</td>
+                    ${has('type') ? `<td class="py-3 px-4">${lmEsc(loan.type) || lmDash}</td>` : ''}${has('institution') ? `<td class="py-3 px-4">${lmEsc(loan.institution) || lmDash}</td>` : ''}${has('reference') ? `<td class="py-3 px-4">${lmEsc(loan.reference) || lmDash}</td>` : ''}
+                    <td class="py-3 px-4 text-right font-medium">${lmMoneyFmt(loan.originalCents)}</td>
+                    <td class="py-3 px-4">${loan.ratePct === null ? lmDash : loan.ratePct.toFixed(2) + '% p.a.'}</td>
+                    <td class="py-3 px-4">${loan.installments.length} months</td>
+                    <td class="py-3 px-4 text-right">${lmMoneyFmt(loan.installments[0].installment)}</td>
+                    <td class="py-3 px-4 text-right font-medium">${lmMoneyFmt(loan.totalRepaymentCents)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${lmMoneyFmt(m.paidCents)}</td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900">${lmMoneyFmt(m.outstandingCents)}</td>
+                    <td class="py-3 px-4">${m.finalDue ? formatDate(m.finalDue) : lmDash}</td>
+                    <td class="py-3 px-4">${lmStatusBadge(m.status)}</td></tr>`).join('');
+
+            // C. Progress cards
+            const row = (label, tag, val) => `<div><div class="text-[11px] text-slate-400">${label}${lmTag(tag)}</div><div class="text-sm font-bold text-slate-800">${val}</div></div>`;
+            document.getElementById('loan-progress-list').innerHTML = shown.map(({ loan, m }) => `
+                <div class="neumorphism-card p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="font-bold text-slate-900 text-sm">${lmEsc(loan.name)} ${lmStatusBadge(m.status)}</div>
+                        ${m.overdueCount ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-100 text-rose-800 border-rose-200"><i class="fas fa-exclamation-circle mr-1"></i>${m.overdueCount} installment(s) past due date and not recorded as paid</span>` : ''}
+                    </div>
+                    <div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-500">Repayment progress (paid / total repayment)</span><span class="font-bold text-slate-800">${m.progressPct.toFixed(1)}%</span></div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 mb-1"><div class="${m.completed ? 'bg-emerald-500' : 'bg-indigo-600'} h-2.5 rounded-full" style="width:${m.progressPct.toFixed(2)}%"></div></div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mb-4"><span>${m.paidCount} of ${loan.installments.length} installments fully paid</span><span>Principal repaid: ${m.principalPct.toFixed(1)}%</span></div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        ${row('Original loan amount', 'Calc', lmMoneyFmt(loan.originalCents))}
+                        ${row('Total repayment', 'Calc', lmMoneyFmt(loan.totalRepaymentCents))}
+                        ${row('Total paid', 'Calc', lmMoneyFmt(m.paidCents))}
+                        ${row('Remaining balance', 'Calc', lmMoneyFmt(m.outstandingCents))}
+                        ${row('Principal repaid', 'Calc', lmMoneyFmt(m.principalRepaid))}
+                        ${row('Principal outstanding', 'Calc', lmMoneyFmt(m.outstandingPrincipal))}
+                        ${row('Remaining period', 'Calc', m.completed ? 'Completed' : `${m.remainingCount} months${m.finalDue ? ' (to ' + formatDate(m.finalDue) + ')' : ''}`)}
+                        ${row('Next installment', 'Excel', m.next ? `${m.next.due ? formatDate(m.next.due) : 'Date not in workbook'} &middot; ${lmMoneyFmt(m.next.remaining)} (#${m.next.no})` : 'None')}
+                    </div>
+                    ${m.partialCents ? `<div class="text-[11px] text-slate-500 mt-3">Includes ${lmMoneyFmt(m.partialCents)} of part-payments; principal is counted only for fully paid installments.</div>` : ''}
+                    ${m.excessCents ? `<div class="text-[11px] text-amber-700 mt-2">${lmMoneyFmt(m.excessCents)} of recorded payments exceed the schedule and are not counted.</div>` : ''}
+                </div>`).join('');
+
+            // D. Form + history
+            const sel = document.getElementById('lm-loan'), prev = sel.value;
+            sel.innerHTML = appState.loans.map((l, i) => `<option value="${i}">${lmEsc(l.name)}</option>`).join('');
+            if (prev !== '' && appState.loans[Number(prev)]) sel.value = prev;
+            lmFillInstallments();
+            const nameOf = id => (appState.loans.find(l => l.id === id) || {}).name || id;
+            const hist = appState.loanRepayments.slice().sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
+            document.getElementById('lm-history-body').innerHTML = hist.length ? hist.map(r => `<tr class="hover:bg-slate-50 transition-colors border-b border-slate-100">
+                <td class="py-3 px-4">${r.date ? formatDate(r.date) : lmDash}</td><td class="py-3 px-4 font-medium text-indigo-600">${lmEsc(nameOf(r.loanId))}</td>
+                <td class="py-3 px-4">${r.installmentNo === null ? 'Auto' : '#' + r.installmentNo}</td><td class="py-3 px-4 text-right font-bold text-emerald-600">${lmMoneyFmt(r.cents)}</td>
+                <td class="py-3 px-4"><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-medium">${r.source}</span></td>
+                <td class="py-3 px-4 text-slate-500 italic">${lmEsc(r.note) || '-'}</td>
+                <td class="py-3 px-4 text-right">${r.source === 'This browser' ? `<button onclick="lmDeleteRecord('${lmEsc(r.id)}')" class="text-rose-500 hover:text-rose-700" title="Delete this record"><i class="fas fa-trash-alt"></i></button>` : ''}</td></tr>`).join('')
+                : `<tr><td colspan="7" class="py-6 px-4 text-center text-slate-400">No repayments recorded yet.</td></tr>`;
+        }
+
+        function lmFillInstallments() {
+            const loan = lmSelectedLoan(), sel = document.getElementById('lm-inst');
+            if (!loan) { sel.innerHTML = ''; return; }
+            const per = lmComputeLoan(loan, lmRecordsOf(loan), null).per.filter(p => !p.full);
+            sel.innerHTML = per.map(p => `<option value="${p.no}">#${p.no}${p.due ? ' (' + formatDate(p.due) + ')' : ''}</option>`).join('') || '<option value="">All paid</option>';
+            lmFillAmount();
+        }
+
+        function lmFillAmount() {
+            const loan = lmSelectedLoan(), no = Number(document.getElementById('lm-inst').value);
+            const p = loan && lmComputeLoan(loan, lmRecordsOf(loan), null).per.find(x => x.no === no);
+            document.getElementById('lm-amount').value = p ? ((p.scheduled - p.paid) / 100).toFixed(2) : '';
+        }
+        // ===== /Loan Management =====
+
         function resetDashboard() {
             showModal("Reset Dashboard", "Are you sure you want to reset the dashboard and clear all uploaded data?", "info", (confirmed) => {
                 if (confirmed) {
@@ -1881,6 +2371,10 @@
                         dividendCleaned: [],
                         dividendSortColumn: 'expectedDate',
                         dividendSortAsc: true,
+                        loans: [],
+                        loanWbRepayments: [],
+                        loanRepayments: [],
+                        loanNotices: [],
                         charts: {}
                     };
 
